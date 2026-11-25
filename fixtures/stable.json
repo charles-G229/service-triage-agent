@@ -1,0 +1,21 @@
+{
+  "as_of": "2026-11-25T10:00:00+08:00",
+  "services": [
+    "checkout",
+    "inventory"
+  ],
+  "events": [
+    {
+      "event_id": "req-1",
+      "event_time_ms": 1795568400000,
+      "service": "checkout",
+      "status_code": 200
+    },
+    {
+      "event_id": "req-6",
+      "event_time_ms": 1795571700000,
+      "service": "checkout",
+      "status_code": 200
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "as_of": "2026-11-25T10:00:00+08:00",
+  "services": [
+    "checkout",
+    "inventory"
+  ],
+  "events": [
+    {
+      "event_id": "req-5",
+      "event_time_ms": 1795570200000,
+      "service": "checkout",
+      "status_code": 502
+    }
+  ]
+}
