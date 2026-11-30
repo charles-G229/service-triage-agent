@@ -1,13 +1,20 @@
 """离线核对一次运行的请求与回传；使用原始文件查看完整消息。"""
+
 import json
+from collections.abc import Iterator
+from os import PathLike
 from pathlib import Path
+from typing import cast
+
+from .contracts import TraceRecord
 
 
-def inspect(path):
-    pending = {}
+def inspect(path: str | PathLike[str]) -> Iterator[str]:
+    pending: dict[str, str] = {}
     with Path(path).open(encoding="utf-8") as stream:
         for line in stream:
-            row = json.loads(line)
+            # 读取本项目写出的 JSONL，各事件按 kind 访问约定字段。
+            row = cast(TraceRecord, json.loads(line))
             kind = row["kind"]
             if kind == "response":
                 usage = row.get("usage") or {}
