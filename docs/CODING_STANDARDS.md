@@ -66,7 +66,7 @@ def event_data(lines: Iterable[str]) -> Iterator[str]:
 
 采用四空格缩进、清晰分段和有意义的命名。行宽目标为 100 字符，长表达式通过括号和换行组织。格式化及 lint 选择 Ruff，类型检查选择 mypy。工具配置统一记录在 `pyproject.toml`，接入时固定开发依赖版本。[Ruff 文档](https://docs.astral.sh/ruff/) · [mypy 现有项目接入指南](https://mypy.readthedocs.io/en/stable/existing_code.html)
 
-2026-11-30 已完成现有 `triage/` 与 `tests/` 全部 15 个 Python 文件的类型迁移。`pyproject.toml` 记录 Ruff 和 mypy 配置，`requirements-dev.txt` 固定 Ruff 0.17.6、mypy 2.4.1。mypy 覆盖业务代码、CLI、学习练习和测试，启用函数标注、函数体、泛型参数与隐式 Any 返回检查。新增 Python 文件继续纳入相同目录的检查范围。
+2026-11-30 已完成现有 `triage/` 与 `tests/` 全部 15 个 Python 文件的类型迁移。`pyproject.toml` 记录 Ruff 和 mypy 配置，`requirements-dev.txt` 固定 Ruff 0.17.6、mypy 2.4.1。mypy 覆盖业务代码、CLI 和测试，启用函数标注、函数体、泛型参数与隐式 Any 返回检查。新增 Python 文件继续纳入相同目录的检查范围。2026-12-01 移除两处练习占位及其测试文件后，当前检查范围为 13 个 Python 文件。
 
 执行约定如下。
 

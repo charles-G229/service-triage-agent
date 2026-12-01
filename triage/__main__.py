@@ -8,13 +8,12 @@ from pathlib import Path
 from typing import cast
 from uuid import uuid4
 
-from . import student
 from .baseline import baseline
 from .contracts import Message, StreamChunk
 from .data import DEFAULT_FIXTURE, Fixture, QueryAPI, timestamp
 from .inspect_trace import inspect
 from .models import ChatModel, ScriptedModel
-from .runtime import run, tool_reply
+from .runtime import run
 from .tools import PARAMS, execute
 
 
@@ -32,7 +31,6 @@ def main() -> int:
     parser.add_argument(
         "--as-of", help="带时区 ISO 时间；默认使用固定数据时钟或平台查询时的当前时间"
     )
-    parser.add_argument("--student-summary", action="store_true", help="改用你写的固定数据汇总函数")
     commands = parser.add_subparsers(dest="command", required=True)
     chat = commands.add_parser("chat", help="通过真实模型进行一次普通对话")
     chat.add_argument("question", help="发送给模型的用户消息")
@@ -50,7 +48,6 @@ def main() -> int:
     agent.add_argument("--stream", action="store_true", help="逐步显示在线模型输出并记录片段")
     agent.add_argument("--max-tokens", type=int, help="每次模型请求的输出 token 上限")
     agent.add_argument("--all-tools", action="store_true", help="声明三个工具；默认只声明汇总")
-    agent.add_argument("--student-reply", action="store_true", help="改用你写的工具消息封装")
     agent.add_argument("--max-steps", type=int, default=8)
     agent.add_argument("--trace-dir", type=Path, default=Path("runs"))
     args = parser.parse_args()
@@ -84,9 +81,7 @@ def main() -> int:
         for line in inspect(args.path):
             print(line)
         return 0
-    if args.api and args.student_summary:
-        parser.error("--student-summary 仅适用于固定数据")
-    source = QueryAPI(args.api) if args.api else Fixture(args.fixture, args.student_summary)
+    source = QueryAPI(args.api) if args.api else Fixture(args.fixture)
     if args.as_of:
         as_of = timestamp(args.as_of)
     elif args.api:
@@ -127,7 +122,6 @@ def main() -> int:
                 as_of,
                 emit,
                 args.max_steps,
-                student.tool_reply if args.student_reply else tool_reply,
                 stream=args.stream,
                 max_tokens=args.max_tokens,
             )

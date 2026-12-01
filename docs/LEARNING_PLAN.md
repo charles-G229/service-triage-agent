@@ -1,6 +1,6 @@
 # Agent Engineering 学习与工程计划
 
-版本 v2，更新于 2026-11-30。八周作为在职求职准备的参考周期，按实际掌握程度和工程交付推进。
+版本 v3，更新于 2026-12-01。八周作为在职求职准备的参考周期，按实际掌握程度和工程交付推进。
 
 ## 职业目标与已有基础
 
@@ -16,13 +16,15 @@ C++ / Linux 设备控制、数据采集与测试软件经验提供系统开发�
 
 工程推进采用以下顺序。
 
-1. 完成 Python LLM Client，将真实模型调用及协议交互做成可验证的模块。
-2. 亲手实现或修改最小 Tool Calling Agent，验证循环、状态和终止机制。
-3. 用 LangGraph 构建可运行的应用，逐步接入 Knowledge、Data、Workflow 场景。
-4. 根据实际需求完善 Tool、State、Context、Persistence、Evaluation。
-5. 从经过验证的实现中逐步提取 Agent Core，积累 Runtime / Platform 能力。
+1. 已通过手写 Client 和最小 Loop 学习真实模型协议、流式输出、工具调用及错误反馈，保留已有实现与记录供对照。
+2. 当前使用 LangGraph 与 ChatDeepSeek 构建服务排查 Agent，复用已有固定数据、查询函数、业务校验和比较基线。
+3. 在框架应用中继续完成结构化输出、异常与重试、State/Context、Persistence 和 Evaluation。
+4. 随业务需要接入 Knowledge、Workflow 和 FastAPI，逐步形成可演示应用。
+5. 从已验证的实现中提取通用能力，积累 Runtime / Platform 经验。
 
-第一版需要清晰的模块职责、合理的状态数据、完整的工具调用链、基本异常处理和必要测试。高级调度、Sandbox、分布式恢复等能力在出现实际需求后深化。
+第一版采用清晰的业务边界、状态数据与执行记录。高级调度、Sandbox、分布式恢复等能力随实际需求深化。
+
+模型接口由 `langchain-deepseek` 的 ChatDeepSeek 承接，LangGraph 负责图执行、状态流转与路由，工具函数及业务约束由项目维护。[ChatDeepSeek 文档](https://docs.langchain.com/oss/python/integrations/chat/deepseek) · [LangGraph 概览](https://docs.langchain.com/oss/python/langgraph/overview)
 
 ### 框架与参考项目
 
@@ -37,32 +39,43 @@ C++ / Linux 设备控制、数据采集与测试软件经验提供系统开发�
 
 | 模块 | 学习内容 | 接入项目的能力 | 验收结果 |
 |---|---|---|---|
-| LLM 基础与模型交互 | API / SDK、Messages、Streaming、Function Calling、Structured Output、API Reliability | Python LLM Client | 真实请求可运行，能解释请求响应、流式事件、工具结果关联和失败处理 |
+| LLM 基础与模型交互 | API / SDK、Messages、Streaming、Function Calling、Structured Output、API Reliability | 已有协议参考实现与 ChatDeepSeek 集成 | 真实请求可运行，能解释请求响应、流式事件、工具结果关联和失败处理 |
 | Agent Core 与 LangGraph | 架构、Loop / ReAct、工具系统、State、条件分支、checkpoint、人工介入 | 最小手写循环及 LangGraph 应用 | 根据中间结果选择后续操作，正确结束，能说明状态保存与恢复位置 |
 | Context、Memory 与 RAG | 上下文预算、历史管理、结构化状态、检索、重排和评测 | 知识查询、追问和证据关联 | 能延续业务参数，找到正确资料，结论可核对，证据不足时明确限制 |
 | Backend、Harness 与工程化 | FastAPI / Pydantic、持久化、进度输出、取消、测试、观测、部署，按需接入 Redis / MCP | 可运行、可测试、可部署的服务 | 从服务入口发起、观察和取消运行，能定位失败并复验 |
 
 Python Backend 随工程需要贯穿各模块。每项内容的深度由近期岗位与当前项目共同决定，LangGraph、RAG、FastAPI 以能独立开发和解释为目标，深层运行机制逐步深化。
 
-## 当前里程碑——Python LLM Client
+## 当前里程碑——LangGraph 服务排查 Agent
 
-这是「01｜LLM 基础与模型协议」的工程成果，也为「02｜Agent Architecture & Agent Loop」的 Model Interaction 提供实际代码。同一项协议能力可以在两个专题中共用验收记录。
+2026-12-01，专题 02 已完成 LangGraph 核心框架的一轮理论学习，阶段 6 概念验收基本通过，进入阶段 7 工程实践。当前验收目标是用框架复现已有服务排查闭环。独立开发与运行验证继续在本地项目完成。[02｜Agent Architecture & Agent Loop](https://chatgpt.com/c/6b03e9d4-eb58-83ec-a07c-ea3a8a6a74e0)
 
-| 顺序 | 开发内容 | 验收方式 |
+| 组成 | 采用方式 | 首次验收 |
 |---|---|---|
-| 1 | 基础模型调用与配置 | Python 发出一次真实请求，读取回答、实际模型标识及可用用量字段，解释配置来源 |
-| 2 | Messages 与请求响应结构 | 说明消息角色与顺序，构造多轮输入，能查看经过凭据脱敏的实际请求与响应 |
-| 3 | Streaming | 消费流式事件、拼接回答，说明结束与异常如何处理 |
-| 4 | Function Calling | 声明一个只读工具，读取调用名和参数，校验执行后关联调用 ID 回传结果，再取得回答 |
-| 5 | Structured Output | 用 JSON Schema / Pydantic 校验结构化结果，处理解析或校验失败 |
-| 6 | API Reliability | 处理超时与异常，按错误类型实施有上限的重试，记录失败原因 |
-| 7 | 综合验收 | 独立修改核心代码，解释一次真实交互，保留成功记录与失败分析 |
+| 模型接口 | ChatDeepSeek，沿用现有 DeepSeek 配置 | 真实调用、工具绑定、消息与用量读取 |
+| 工具 | LangChain 工具封装，复用现有查询及业务校验 | 正常参数成功、非法窗口反馈可定位 |
+| 状态 | MessagesState，读取 AIMessage 与 ToolMessage | 消息合并正确，调用 ID 对应 |
+| 执行图 | agent 节点、ToolNode、条件路由、END | 能多轮查询并生成结果，执行有界 |
+| 场景 | 两窗口、两个服务、固定数据 | checkout 为 25% → 50%，inventory 无请求 |
+| 记录 | 复用当前日志字段的语义，按框架事件适配 | 可解释一次成功与一次失败 |
 
-随着学习逐步实现这些能力。具体 SDK、服务商和模型以实际可用接口确定，并记录依赖版本。现有 HTTP 模型适配器可作为协议对照与复用起点。
+首次接入时固定实际依赖版本。配置模型超时与重试上限，验证工具错误处理策略，并记录框架步数与模型调用次数的区别。具体 API 与兼容性依据安装版本和真实运行确认。
 
-### 当前第一项任务
+### 原 Client 阶段的收尾
 
-亲手完成一次基础模型请求，明确模型、API 基址、消息内容和响应字段。通过后再推进多轮消息、流式输出和工具调用。工具练习 `tool_reply()` 与 `summarize_services()` 在 Function Calling 阶段接入验收。
+| 项目 | 当前处理 |
+|---|---|
+| 请求、Messages、Streaming、Function Calling | 已有理解与真实运行记录，作为对照基线 |
+| 完整测试结果 | 用户已反馈清理前 `OK (skipped=2)`，移除旧练习后的套件待复跑 |
+| Ctrl+C 实际取消记录 | 待补，可随框架取消处理一起验证 |
+| 手写结构化输出草稿 | 已暂停，结果模型与校验在框架阶段实现 |
+| 超时、限流与有界重试 | 随 ChatDeepSeek 配置和框架错误路径实践 |
+| 最后一轮工具执行策略 | 保留当前行为，按后续应用需求评估 |
+| 旧练习占位与专用接线 | 已清理，后续通过实际项目修改验收 |
+
+### 随后增量交付
+
+先复现工具闭环，再逐项加入结构化输出与结果校验、流式进度、上下文管理、checkpoint 和服务化。RAG、MCP、存储及部署随业务与求职需求推进。现有 unittest、固定数据、类型检查和日志继续承接项目验收。
 
 ## 现有服务排查案例的承接
 
@@ -110,6 +123,7 @@ CLIS 写入工作经历，数据平台与 Agent 写入个人项目，分别说�
 |---|---|---|
 | 2026-11-25 | 建立服务异常排查案例与八周初版计划 | 形成固定数据、只读工具、CLI 与参考循环 |
 | 2026-11-30 | 收敛为四个模块，以 Enterprise Knowledge & Workflow Agent 为主项目 | 模型交互优先，各模块持续接入同一项目；LangGraph 用于完整应用，参考项目按需阅读 |
-| 2026-11-30 | 对齐 01 的工程收尾范围 | 当前先实现 Python LLM Client，服务排查承接为 Data 场景，工具练习在协议学习推进后实施 |
+| 2026-11-30 | 对齐 01 的工程收尾范围 | 当时先实现 Python LLM Client，服务排查承接为 Data 场景 |
+| 2026-12-01 | 专题 02 完成 LangGraph 框架学习，主线进入工程实践 | ChatDeepSeek 承接模型接口，LangGraph 承接执行图；结构化输出和剩余可靠性能力在框架项目内完成 |
 
 规划依据为 ChatGPT 中用户确认的路线调整，以及本开发对话对 01 工程成果的对齐。[00｜学习规划与进度管理](https://chatgpt.com/c/6b03e59f-92b8-83ec-aebb-ad182b565fdb) · [01｜LLM 基础与模型协议](https://chatgpt.com/c/6b05515b-5238-83ec-b270-243682ef5225) · [02｜Agent Architecture & Agent Loop](https://chatgpt.com/c/6b03e9d4-eb58-83ec-a07c-ea3a8a6a74e0)

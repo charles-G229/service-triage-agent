@@ -11,9 +11,9 @@
 - [进度记录](docs/PROGRESS.md) 记录已学习内容、实际验证结果、待办和下一步。
 - [LLM 学习笔记](docs/01-llm-foundations.md) 保存基础原理与协议知识总结。
 
-当前里程碑是 **Python LLM Client**。先完成基础模型调用与 Messages，再逐步开发 Streaming、Function Calling、Structured Output 和可靠性处理。使用 `chat` 验收一次基础模型请求，`run --live` 用于后续工具循环实验。
+当前里程碑为 **LangGraph 服务排查 Agent 接入**。用户已完成 LangGraph 核心框架的一轮理论学习，接下来使用 ChatDeepSeek、MessagesState、ToolNode 与条件路由复现已有工具闭环。项目现有代码是手写协议参考实现，LangGraph 入口待开发。结构化输出与剩余可靠性能力在框架版本继续实践。
 
-截至 2026-11-30，上次测试结果为 9 项通过、2 项学习练习跳过。本次配置与 chat 入口的测试已补充，等待用户运行。已通过临时脚本验证 DeepSeek `deepseek-flash` 的基础请求，记录见进度文档。用户已完成正式 chat 入口的单次真实调用。用户已完成流式工具循环的正常路径真实运行，异常路径回归及真实平台联调待验收。Structured Output、LangGraph、RAG 和 Agent 服务入口待后续开发。
+截至 2026-12-01，用户已完成 chat 单次调用、流式工具循环、length 截断和工具参数错误恢复的真实验证。用户已反馈清理前测试结果为 `OK (skipped=2)`，跳过项对应两处学习占位。现已移除占位练习及接线，清理后的测试结果待复验。详细证据与收尾清单见[进度记录](docs/PROGRESS.md)。
 
 ## Python 开发检查
 
@@ -34,7 +34,7 @@ python3 -m venv .venv
 .venv/bin/python -m mypy
 ```
 
-当前覆盖 `triage/` 与 `tests/` 的 15 个 Python 文件，三项静态检查通过。类型标注依赖的外部 JSON 结构和现有运行时校验范围见 [工程规范](docs/CODING_STANDARDS.md)。本次迁移后的功能回归由用户执行。
+当前覆盖 `triage/` 与 `tests/` 的 13 个 Python 文件，三项静态检查通过。类型标注依赖的外部 JSON 结构和现有运行时校验范围见 [工程规范](docs/CODING_STANDARDS.md)。清理后的功能回归由用户执行。
 
 ```bash
 .venv/bin/python -m unittest discover -v
@@ -113,22 +113,11 @@ python3 -m triage trace runs/本次运行文件名.jsonl
 
 完整 JSONL 还保存每轮实际传给模型的消息与工具声明。记录默认写入当前目录的 runs/，本仓库已将它加入 Git 忽略规则。
 
-## Function Calling 阶段的两处练习
+## 手写实现与框架迁移基线
 
-完成基础模型请求和流式交互后，在 Function Calling 阶段打开 [triage/student.py](triage/student.py)。两个开关相互独立，暂未完成的函数会提示练习名称。默认演示走参考实现。练习测试显示 skipped 代表仍待完成，改完后应显示 ok。
+手写 Client、SSE 解析和工具循环用于对照模型协议。查询与汇总位于 `data.py`，工具声明及参数校验位于 `tools.py`，消息追加和错误回传位于 `runtime.py`。固定数据、比较基线和执行记录继续用于 LangGraph 迁移验收。
 
-| 位置 | 要做的决定 | 单独验收 |
-|---|---|---|
-| summarize_services | 遍历登记的服务，在给定窗口内数请求和 5xx，决定无请求时如何表示。输入事件已经去重。 | `python3 -m unittest -v tests.test_student.Exercises.test_summary` |
-| tool_reply | 将工具的 Python 结果编码成模型能读的消息，用调用 ID 把回复和请求关联起来。 | `python3 -m unittest -v tests.test_student.Exercises.test_reply` |
-
-```bash
-python3 -m triage --student-summary baseline
-python3 -m triage run --student-reply
-python3 -m triage --student-summary run --student-reply
-```
-
-模型交互阶段需要能解释一份真实请求与响应记录。进入 Agent Loop 实践后，阅读 [runtime.py](triage/runtime.py) 的 run 函数，亲自修改并验收循环控制。当前末轮工具执行策略与新学习决策之间的差异见[进度记录](docs/PROGRESS.md)。工具声明和运行时参数校验在 [tools.py](triage/tools.py)。
+2026-12-01 清理了两处占位练习、对应测试、CLI 开关及练习专用注入接口。清理后套件包含 19 个测试方法，复跑结果由用户反馈。此前的成功、截断和工具错误恢复记录见[进度记录](docs/PROGRESS.md)。
 
 ## 三个只读工具与三个对照案例
 

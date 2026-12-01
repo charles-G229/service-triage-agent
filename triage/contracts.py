@@ -164,7 +164,6 @@ class Metadata(TypedDict, total=False):
 
 ChunkCallback: TypeAlias = Callable[[StreamChunk], None]
 Emit: TypeAlias = Callable[[str, Mapping[str, object]], None]
-Reply: TypeAlias = Callable[[str, Mapping[str, object]], Message]
 
 
 class CompletionOptions(TypedDict, total=False):

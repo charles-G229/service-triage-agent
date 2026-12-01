@@ -9,7 +9,6 @@ from .contracts import (
     EndReason,
     Message,
     Model,
-    Reply,
     RunResult,
     StreamChunk,
     ToolResult,
@@ -31,7 +30,6 @@ def run(
     as_of: int,
     emit: Emit,
     max_steps: int = 8,
-    reply: Reply = tool_reply,
     *,
     stream: bool = False,
     max_tokens: int | None = None,
@@ -121,7 +119,7 @@ def run(
                     result: ToolResult = execute(source, names, fn["name"], args)
                 except (ValueError, OSError) as exc:
                     result = dict(error=dict(type=type(exc).__name__, message=str(exc)))
-                response = reply(c["id"], result)
+                response = tool_reply(c["id"], result)
                 messages.append(response)
                 emit(
                     "tool",

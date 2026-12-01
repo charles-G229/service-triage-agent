@@ -9,7 +9,7 @@ from typing import cast
 from urllib.parse import urlencode
 from urllib.request import urlopen
 
-from .contracts import Event, Events, FixtureCase, Metrics, Summary, Trend
+from .contracts import Event, Events, FixtureCase, Metrics, ServiceMetrics, Summary, Trend
 
 HALF_HOUR = 1_800_000
 DEFAULT_FIXTURE = Path(__file__).resolve().parents[1] / "fixtures/window_case.json"
@@ -33,7 +33,7 @@ def metrics(events: Sequence[Event]) -> Metrics:
 
 
 class Fixture:
-    def __init__(self, path: str | PathLike[str] = DEFAULT_FIXTURE, student: bool = False) -> None:
+    def __init__(self, path: str | PathLike[str] = DEFAULT_FIXTURE) -> None:
         # 固定数据使用仓库约定的字段，后续保留登记和冲突检查。
         case = cast(FixtureCase, json.loads(Path(path).read_text(encoding="utf-8")))
         self.as_of = timestamp(case["as_of"])
@@ -49,7 +49,6 @@ class Fixture:
         self.events = sorted(
             unique.values(), key=lambda row: (row["event_time_ms"], row["event_id"])
         )
-        self.student = student
 
     def window(self, start_ms: int, end_ms: int, service: str | None = None) -> list[Event]:
         return [
@@ -60,15 +59,12 @@ class Fixture:
         ]
 
     def summarize_services(self, start_ms: int, end_ms: int) -> Summary:
-        if self.student:
-            from .student import summarize_services
-
-            items = summarize_services(self.services, self.events, start_ms, end_ms)
-        else:
-            groups: defaultdict[str, list[Event]] = defaultdict(list)
-            for row in self.window(start_ms, end_ms):
-                groups[row["service"]].append(row)
-            items = [dict(service=name, **metrics(groups[name])) for name in self.services]
+        groups: defaultdict[str, list[Event]] = defaultdict(list)
+        for row in self.window(start_ms, end_ms):
+            groups[row["service"]].append(row)
+        items: list[ServiceMetrics] = [
+            dict(service=name, **metrics(groups[name])) for name in self.services
+        ]
         return dict(items=items, truncated=False)
 
     def service_trend(self, start_ms: int, end_ms: int, service: str) -> Trend:
